@@ -1,0 +1,25 @@
+video_files:
+  N: "sample0.mp4"
+  E: "sample1.mp4"
+  S: "sample2.mp4"
+  W: "sample3.mp4"
+
+default_green: 30
+threshold: 25
+min_green: 5
+max_green: 45
+green_scale_per_vehicle: 0.5
+detect_every_n_frames: 4
+frame_width: 640
+frame_height: 360
+confidence_threshold: 0.25
+mjpeg_fps: 1
+allowed_classes:
+  - car
+  - truck
+  - bus
+  - motorcycle
+  - bicycle
+  - ambulance
+use_cuda: false
+log_csv: "traffic_log.csv"

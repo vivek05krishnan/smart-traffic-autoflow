@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AutoFlow – Smart Traffic Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{
+    margin:0;padding:20px;
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,#3100ff 0%,#7500d4 50%,#0088ff 100%);
+    color:#fff;overflow-x:hidden;overflow-y:auto;
+  }
+  body::before{
+    content:"";position:fixed;top:0;left:0;width:100%;height:100%;
+    background-image:radial-gradient(rgba(255,255,255,0.05) 1px,transparent 1px);
+    background-size:30px 30px;z-index:-1;
+  }
+  .page{position:absolute;top:0;left:0;width:100%;min-height:100vh;transition:transform 0.6s ease,opacity 0.6s ease;}
+  #aboutPage{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;padding:40px 20px;}
+  .about-text{flex:1 1 400px;padding:20px;max-width:600px;}
+  .about-text h1{font-size:40px;background:linear-gradient(90deg,#fff,#c0a3ff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 10px rgba(255,255,255,0.3);}
+  .about-text p{font-size:16px;color:rgba(255,255,255,0.9);line-height:1.6;margin:18px 0;}
+  .about-text button{background:#00ffcc;color:#000;border:none;border-radius:8px;padding:12px 28px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 0 20px rgba(0,255,200,.35);transition:.2s;}
+  .about-text button:hover{transform:scale(1.03);}
+  .about-image{flex:1 1 400px;display:flex;justify-content:center;align-items:center;}
+  .about-image img{max-width:100%;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+
+  /* Dashboard layout */
+  .dashboard{display:grid;grid-template-columns:2fr 1fr;gap:20px;padding-top:30px;}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:auto;gap:18px;}
+  .card{background:rgba(20,20,40,.75);border-radius:12px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .18s;backdrop-filter: blur(6px);}
+  .card:hover{transform:translateY(-4px); box-shadow:0 12px 28px rgba(80,60,255,.25);}
+  .card h3{text-align:center;margin:6px 0;color:#e6e0ff;font-weight:600;}
+  img.camera {width: 100%;aspect-ratio: 16 / 9;max-width: 400px;object-fit: cover;border-radius: 8px;background: #000;cursor: pointer;display: block;margin: 0 auto;}
+
+
+  .sidepanel{display:flex;flex-direction:column;gap:18px;}
+  .panel{background:rgba(30,30,60,.85);border-radius:12px;padding:12px;box-shadow:0 3px 12px rgba(0,0,0,.35);backdrop-filter: blur(4px);}
+  .panel h3{margin:0 0 8px 0;color:#e6e0ff;text-align:center;}
+  .inner{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .c{background:rgba(45,45,75,.8);border-radius:10px;padding:10px;text-align:center;color:#fff;box-shadow:inset 0 -6px 20px rgba(0,0,0,.2);transition:transform .12s;}
+  .c:hover{transform:scale(1.03);}
+  .light{font-weight:700;font-size:18px;}
+  .RED{color:#ff6b6b;text-shadow:0 0 6px rgba(255,90,90,.25);}
+  .GREEN{color:#7bf08a;text-shadow:0 0 6px rgba(120,255,160,.15);}
+
+  header{text-align:center;margin-bottom:10px;}
+  header h1{margin:0;color:#efe6ff;text-shadow:0 0 12px rgba(140,100,255,.35);}
+  .subtitle{color:rgba(255,255,255,0.85);font-size:14px;margin-top:6px;text-align:center;}
+  .live-badge{background:#00ff99;color:#000;border-radius:12px;padding:4px 10px;font-size:12px;margin-left:8px;}
+
+  .control-buttons{text-align:center;margin-bottom:12px;}
+  .control-buttons button{background:#00ffcc;color:#000;border:none;border-radius:8px;padding:10px 16px;font-weight:700;margin:6px;cursor:pointer;box-shadow:0 6px 18px rgba(0,255,200,.12);transition:.15s;}
+  .stop-btn{background:#ff4666;color:#fff;}
+  .emergency-btn{background:#ffd24d;color:#000;}
+  .resume-btn{background:#00a2ff;color:#fff;}
+
+  .phase-panel{background:rgba(35,35,70,.8);border-radius:12px;padding:12px;text-align:center;color:#e6e0ff;}
+  .phase-bar{width:100%;height:10px;background:rgba(255,255,255,0.12);border-radius:10px;overflow:hidden;margin-top:8px;}
+  .phase-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#00ffcc,#6aa7ff);transition:width 0.5s linear;}
+
+  /* Camera modal */
+  #cameraModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;}
+  #cameraModal .modal-inner{width:90%;max-width:1000px;border-radius:12px;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;position:relative;}
+  #cameraModal img{width:100%;height:auto;border-radius:8px;display:block;object-fit:contain;}
+  .modal-actions{display:flex;gap:10px;justify-content:center;margin-bottom:8px;}
+  .modal-actions button{padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;}
+  .btn-capture{background:#00ffcc;color:#000;}
+  .btn-close{background:#ff4d70;color:#fff;}
+
+  /* small screens */
+  @media (max-width:900px){
+    .dashboard{grid-template-columns:1fr;}
+    img.camera{height:160px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ABOUT / LANDING -->
+<section id="aboutPage" class="page">
+  <div class="about-text">
+    <h1>AutoFlow — Smarter Cities, Safer Roads</h1>
+    <p><strong>AutoFlow</strong> is an adaptive traffic control dashboard powered by on-device vision. It optimizes signal timing, reduces congestion and improves safety.</p>
+    <button id="viewDashboard">View Live Dashboard</button>
+  </div>
+  <div class="about-image">
+    <img src="/static/traffic.jpg" alt="Smart City Traffic (replace /static/traffic.jpg)">
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboardPage" class="page" style="display:none; transform:translateY(100vh); opacity:0;">
+  <button class="backBtn" id="goBack" style="position:fixed;left:14px;top:16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;padding:8px 12px;border-radius:8px;z-index:1000;">← Back</button>
+
+  <header>
+    <h1>AutoFlow — Live Traffic <span class="live-badge">● Live</span></h1>
+    <p class="subtitle">Smarter Lights · Smoother Roads · Safer Lives</p>
+  </header>
+
+  <div class="control-buttons">
+    <button id="startBtn">Start</button>
+    <button id="stopBtn" class="stop-btn">Stop</button>
+  </div>
+
+  <div class="control-buttons">
+    <h3 style="margin:6px 0 8px 0;">🚑 Emergency Override</h3>
+    <button class="emergency-btn" data-dir="N">North</button>
+    <button class="emergency-btn" data-dir="E">East</button>
+    <button class="emergency-btn" data-dir="S">South</button>
+    <button class="emergency-btn" data-dir="W">West</button>
+    <div style="margin-top:8px;">
+      <button id="resumeBtn" class="resume-btn">🔁 Resume Normal</button>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboardArea">
+    <main class="grid">
+      <div class="card"><h3>North</h3><img class="camera" data-dir="North" id="camN" src="" alt="North feed"></div>
+      <div class="card"><h3>East</h3><img class="camera" data-dir="East" id="camE" src="" alt="East feed"></div>
+      <div class="card"><h3>South</h3><img class="camera" data-dir="South" id="camS" src="" alt="South feed"></div>
+      <div class="card"><h3>West</h3><img class="camera" data-dir="West" id="camW" src="" alt="West feed"></div>
+    </main>
+
+    <aside class="sidepanel">
+      <div class="panel">
+        <h3>Live Vehicle Counts</h3>
+        <div class="inner">
+          <div class="c">N<br><b id="cN">0</b></div>
+          <div class="c">E<br><b id="cE">0</b></div>
+          <div class="c">S<br><b id="cS">0</b></div>
+          <div class="c">W<br><b id="cW">0</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Signal States</h3>
+        <div class="inner">
+          <div class="c">N<br><span id="lN" class="light RED">RED</span><div><small id="tN">--</small></div></div>
+          <div class="c">E<br><span id="lE" class="light RED">RED</span><div><small id="tE">--</small></div></div>
+          <div class="c">S<br><span id="lS" class="light RED">RED</span><div><small id="tS">--</small></div></div>
+          <div class="c">W<br><span id="lW" class="light RED">RED</span><div><small id="tW">--</small></div></div>
+        </div>
+      </div>
+
+      <div class="panel phase-panel">
+        <h3>Current Phase</h3>
+        <div id="phaseName">--</div>
+        <div class="phase-bar" style="margin-top:10px;"><div id="phaseBar" class="phase-bar-fill"></div></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- Camera modal (popup) -->
+<div id="cameraModal" style="display:none;align-items:center;justify-content:center;">
+  <div class="modal-inner" role="dialog" aria-modal="true" aria-label="Camera preview">
+    <div class="modal-actions">
+      <button id="captureBtn" class="btn-capture">📸 Capture</button>
+      <button id="closeModal" class="btn-close">✖ Close</button>
+    </div>
+    <img id="modalImage" src="" alt="Camera preview">
+  </div>
+</div>
+
+<script>
+/* ---------- Page switching ---------- */
+const aboutPage = document.getElementById('aboutPage');
+const dashboardPage = document.getElementById('dashboardPage');
+document.getElementById('viewDashboard').addEventListener('click', () => {
+  aboutPage.style.transform = 'translateY(-100vh)'; aboutPage.style.opacity = 0;
+  setTimeout(() => {
+    aboutPage.style.display = 'none';
+    dashboardPage.style.display = 'block';
+    dashboardPage.style.transform = 'translateY(0)';
+    dashboardPage.style.opacity = 1;
+  }, 450);
+});
+document.getElementById('goBack').addEventListener('click', () => {
+  dashboardPage.style.transform = 'translateY(100vh)'; dashboardPage.style.opacity = 0;
+  setTimeout(() => {
+    dashboardPage.style.display = 'none';
+    aboutPage.style.display = 'flex';
+    aboutPage.style.transform = 'translateY(0)';
+    aboutPage.style.opacity = 1;
+  }, 450);
+});
+
+/* ---------- Elements ---------- */
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const cameras = document.querySelectorAll('.camera');
+const emergencyBtns = document.querySelectorAll('.emergency-btn');
+const modal = document.getElementById('cameraModal');
+const modalImg = document.getElementById('modalImage');
+const closeModal = document.getElementById('closeModal');
+const captureBtn = document.getElementById('captureBtn');
+const colorMap = { RED:'RED', GREEN:'GREEN', YELLOW:'YELLOW' };
+
+let refreshInterval = null;
+
+/* ---------- Start / Stop system ---------- */
+startBtn.addEventListener('click', async () => {
+  // attach feeds
+  document.getElementById('camN').src = '/video_feed/N';
+  document.getElementById('camE').src = '/video_feed/E';
+  document.getElementById('camS').src = '/video_feed/S';
+  document.getElementById('camW').src = '/video_feed/W';
+
+  try { await fetch('/start_system', { method: 'POST' }); }
+  catch (e) { console.warn('Start request failed', e); }
+
+  if (!refreshInterval) {
+    refreshInterval = setInterval(refresh, 1000);
+    refresh(); // immediate
+  }
+});
+
+stopBtn.addEventListener('click', async () => {
+  // remove feeds
+  cameras.forEach(c => c.src = '');
+  try { await fetch('/stop_system', { method: 'POST' }); }
+  catch (e) { console.warn('Stop request failed', e); }
+  if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; }
+  // reset UI lights/counters
+  ['N','E','S','W'].forEach(d => {
+    document.getElementById('c'+d).innerText = 0;
+    document.getElementById('l'+d).innerText = 'RED';
+    document.getElementById('l'+d).className = 'light RED';
+    document.getElementById('t'+d).innerText = '--';
+  });
+  document.getElementById('phaseName').innerText='Stopped';
+  document.getElementById('phaseBar').style.width='0%';
+});
+
+/* ---------- Refresh UI from backend ---------- */
+async function refresh(){
+  try {
+    const countsResp = await fetch('/vehicle_count'); if (!countsResp.ok) throw 0;
+    const counts = await countsResp.json();
+    const stateResp = await fetch('/signal_state'); if (!stateResp.ok) throw 0;
+    const state = await stateResp.json();
+
+    // counts
+    ['N','E','S','W'].forEach(d => {
+      document.getElementById('c'+d).innerText = (counts[d] ?? 0);
+    });
+
+    // lights & timers
+    ['N','E','S','W'].forEach(d => {
+      const lit = state.lights?.[d] ?? 'RED';
+      const el = document.getElementById('l'+d);
+      el.innerText = lit;
+      el.className = 'light ' + (colorMap[lit] || 'RED');
+      // show remaining only for single-direction current, otherwise --
+      document.getElementById('t'+d).innerText = (state.current === d || (typeof state.current === 'string' && state.current.includes(d))) ? (state.remaining ?? '--') : '--';
+    });
+
+    // phase
+    let phaseText = state.phase ?? '--';
+    if (phaseText.toLowerCase().includes('blink')) phaseText += ' — (Right+Straight)';
+    else if (phaseText.toLowerCase().includes('straight')) phaseText += ' — (Straight)';
+    document.getElementById('phaseName').innerText = phaseText;
+    document.getElementById('phaseBar').style.width = ((state.phase_progress ?? 0) * 100) + '%';
+  } catch (e) {
+    // backend not available
+    // console.warn('refresh error', e);
+  }
+}
+
+/* ---------- Emergency override ---------- */
+emergencyBtns.forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const dirLetter = btn.dataset.dir;
+    // visual active state
+    emergencyBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; }
+
+    try {
+      await fetch(`/emergency/${dirLetter}`, { method: 'POST' });
+    } catch (e) { console.warn('emergency call failed', e); }
+
+    // update local UI immediately
+    ['N','E','S','W'].forEach(d => {
+      const display = (d === dirLetter) ? 'GREEN' : 'RED';
+      const el = document.getElementById('l'+d);
+      el.innerText = display;
+      el.className = 'light ' + display;
+      document.getElementById('t'+d).innerText = (d===dirLetter) ? '--' : '--';
+    });
+    document.getElementById('phaseName').innerText = `🚑 Emergency: ${dirLetter}`;
+    document.getElementById('phaseBar').style.width = '100%';
+  });
+});
+
+/* ---------- Resume normal ---------- */
+resumeBtn.addEventListener('click', async () => {
+  emergencyBtns.forEach(b => b.classList.remove('active'));
+  try { await fetch('/resume_normal', { method: 'POST' }); }
+  catch (e) { console.warn('resume failed', e); }
+  if (!refreshInterval) { refreshInterval = setInterval(refresh, 1000); refresh(); }
+});
+
+/* ---------- Camera modal & fast capture ---------- */
+document.querySelectorAll('.camera').forEach(cam => {
+  cam.addEventListener('click', () => {
+    if (!cam.src || cam.src.trim() === '') return;
+    modalImg.src = cam.src;
+    // store direction for filename (North/East/...)
+    modalImg.dataset.dir = cam.dataset.dir || 'Camera';
+    modal.style.display = 'flex';
+  });
+});
+closeModal.addEventListener('click', () => { modal.style.display = 'none'; modalImg.src = ''; });
+modal.addEventListener('click', (e) => { if (e.target === modal) { modal.style.display = 'none'; modalImg.src = ''; } });
+
+captureBtn.addEventListener('click', () => {
+  try {
+    // draw current image frame into canvas and download (fast)
+    const img = modalImg;
+    // if the img uses MJPEG and naturalWidth is 0 (not yet loaded), fallback small delay
+    if (!img || !img.src) return;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Some browsers may report 0 for naturalWidth if image is streaming and not fully loaded.
+    // Use displayed width/height as fallback.
+    const w = img.naturalWidth || img.width || 640;
+    const h = img.naturalHeight || img.height || 360;
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dirLabel = (img.dataset.dir || 'Camera').replace(/\s+/g, '');
+    const name = `AutoFlow_${dirLabel}_feed_${timestamp}.png`;
+
+    const link = document.createElement('a');
+    link.download = name;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (err) {
+    alert('Screenshot failed — try again.');
+    console.error(err);
+  }
+});
+
+
+</script>
+</body>
+</html>
